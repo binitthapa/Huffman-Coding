@@ -1,331 +1,236 @@
-# Huffman Coding Compression Tool
+<div align="center">
 
-> A full-stack web application for **lossless and lossy file compression** built with Python and Django.  
-> Implements custom Huffman Coding and DCT-based image compression from scratch.
+# Multi-Format File & Image Compression Tool
 
----
+**Full-Stack Lossless (Custom Huffman Coding) & Lossy (8×8 DCT) Compression Engine**
 
-## Table of Contents
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Django](https://img.shields.io/badge/Django-6.x-092E20?style=for-the-badge&logo=django&logoColor=white)](https://www.djangoproject.com/)
+[![NumPy](https://img.shields.io/badge/NumPy-Array_Ops-013243?style=for-the-badge&logo=numpy&logoColor=white)](https://numpy.org/)
+[![SciPy](https://img.shields.io/badge/SciPy-2D_DCT%2FIDCT-8CAAE6?style=for-the-badge&logo=scipy&logoColor=white)](https://scipy.org/)
+[![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white)](https://getbootstrap.com/)
 
-- [Overview](#overview)
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
-- [Algorithm Details](#algorithm-details)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Supported Formats](#supported-formats)
-- [Performance Results](#performance-results)
-- [Screenshots](#screenshots)
-- [Future Scope](#future-scope)
-- [License](#license)
+[![Tests](https://img.shields.io/badge/Tests-Passing_(TestCase)-2ea44f?style=flat-square)]()
+[![Algorithms](https://img.shields.io/badge/Algorithms-Implemented_From_Scratch-blue?style=flat-square)]()
+
+[Overview](#-overview) •
+[Engineering Highlights](#-engineering-highlights) •
+[Architecture & Algorithms](#-algorithm-architecture) •
+[Benchmarks](#-performance-benchmarks) •
+[Local Setup](#-local-setup) •
+[Testing](#-testing)
+
+</div>
 
 ---
 
 ## Overview
 
-This project is a **BScCSIT 7th Semester Final Year Project** that demonstrates two compression techniques through a clean web interface:
+A full-stack **Django** web application implementing **lossless** and **lossy** data compression algorithms **from scratch**—without relying on built-in compression libraries like `zlib` or `gzip` for the core encoding logic.
 
-| Mode | Algorithm | Output | Decompressible |
-|---|---|---|---|
-| **Lossless** | Custom Huffman Coding | `.huff` binary file |  Yes — 100% exact |
-| **Lossy** | Manual DCT (JPEG-style) | Viewable `.jpg` image |  No — irreversible |
+Users can upload text files, source code, documents, or images through a responsive drag-and-drop interface, inspect live compression metrics (**Ratio, Size Reduction %, PSNR, Execution Time**), compare original vs. compressed images side-by-side, and restore `.huff` archives bit-for-bit.
 
-The tool handles **multiple file formats** — plain text, documents, source code files, and RGB images — with smart detection that skips re-compression on already-compressed formats such as `.pdf`, `.docx`, and `.zip`.
+| Mode | Core Algorithm | Output | Reversible | Best Suited For |
+| :--- | :--- | :--- | :--- | :--- |
+| **Lossless** | Custom Huffman Coding + Bit-Packing | `.huff` binary archive | Yes (100% exact) | Text, CSV, JSON, Source Code, Archival |
+| **Lossy (Images)** | Manual 8×8 Block 2D DCT + Quantization | Viewable `.jpg` | No (irreversible) | Photographic & Uncompressed Images (`.bmp`, `.png`) |
+| **Lossy (Text)** | Whitespace & Blank-Line Normalization | Cleaned `.txt` | No (irreversible) | Plain text size reduction |
 
 ---
 
-## Features
+## Engineering Highlights
 
-- **Custom Huffman Implementation** — Node class, frequency table, min-heap priority queue, tree builder, encoder, and decoder all written from scratch
-- **Bit Packing** — encoded bit strings are packed into real bytes (8 bits → 1 byte), eliminating the 8× overhead of storing `'0'` and `'1'` as text characters
-- **Compact `.huff` Format** — custom binary header stores the extension, serialized tree, and packed data without pickle overhead
-- **Smart Skip Mechanism** — detects already-compressed formats and stores raw data with a flag instead of inflating the file size
-- **Skip if Larger** — compares compressed vs original size before saving; falls back to raw storage if compression yields no benefit
-- **DCT Lossy Compression** — manual 8×8 block DCT on each RGB channel using `scipy.fftpack`, with JPEG-standard quantization matrix scaled by a quality slider (10–95)
-- **Lossy Text Compression** — removes extra whitespace, trailing spaces, and blank lines while keeping the file human-readable
-- **PSNR Calculation** — computes Peak Signal-to-Noise Ratio for both lossless (`∞ dB`) and lossy (finite dB) results
-- **Full Decompression** — upload a `.huff` file to restore the original perfectly; detects image vs file type automatically
-- **Bootstrap 5 UI** — responsive interface with drag-and-drop upload, live progress bars, metric cards, image comparison, and download buttons
+- **Zero External Compression Dependencies:** Built the Huffman `Node`, frequency table (`Counter`), min-heap priority queue (`heapq`), prefix-code tree builder, encoder, and decoder from first principles.
+- **True Bit-Level Packing:** Packs variable-length Huffman bitstreams into real 8-bit bytes (`bytearray`) with padding metadata, avoiding the 8× size penalty of storing `'0'`/`'1'` characters.
+- **Custom Binary `.huff` Framing (`struct`):** Serializes the file extension, compact binary Huffman tree (`0x01` leaf / `0x00` internal node markers), and encoded payload directly into binary headers—eliminating `pickle` overhead for general files.
+- **Smart Bypass & Size-Inflation Guard:** Automatically detects already-compressed formats (`.pdf`, `.docx`, `.zip`, `.mp4`, etc.) or cases where Huffman output exceeds original file size, storing raw bytes with a `0xCD` flag so files never grow unnecessarily.
+- **Manual JPEG-Style 2D DCT Pipeline:** Implements level-shifting (`-128`), 8×8 block padding/tiling, orthonormal 2D DCT/IDCT per RGB channel (`scipy.fftpack`), and quality-scaled JPEG luminance quantization (`Q = 10–95`).
+- **Automated Verification:** Includes `Django TestCase` unit tests verifying lossless bit-packed round-trips, single-symbol edge cases, PSNR math, and HTTP endpoint health.
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology |
-|---|---|
+| Layer | Technologies |
+| :--- | :--- |
 | **Backend** | Python 3.x, Django 6.x |
-| **Core Algorithms** | Custom Python (`huffman.py`, `huffman_image.py`, `dct_compress.py`) |
-| **Scientific Computing** | NumPy, SciPy (`scipy.fftpack.dct / idct`) |
-| **Image Processing** | Pillow (PIL) |
-| **Frontend** | HTML5, Bootstrap 5.3, Bootstrap Icons, JavaScript (Fetch API) |
-| **Database** | SQLite (Django default) |
-| **Version Control** | Git + GitHub |
-| **IDE** | Visual Studio Code |
+| **Algorithms & Math** | Custom Huffman (`heapq`, `struct`), NumPy, SciPy (`scipy.fftpack.dct` / `idct`), Pillow (PIL) |
+| **Frontend** | HTML5, CSS3, Bootstrap 5.3, Bootstrap Icons, Vanilla JavaScript (Fetch API) |
+| **Database & Storage** | SQLite (Django default), Local Media Storage |
 
 ---
 
 ## Project Structure
 
-```
-huffman/
-├── myproject/                  # Django project config
+```text
+Huffman-Coding/
+├── myproject/                  # Django project configuration
 │   ├── settings.py
 │   ├── urls.py
 │   └── wsgi.py
-│
-├── hc_app/                     # Main application
-│   ├── huffman.py              # Core Huffman algorithm
-│   ├── huffman_image.py        # Image-specific Huffman compression
-│   ├── dct_compress.py         # DCT-based lossy compression
-│   └── views.py                # Django views + routing logic
-│
+├── hc_app/                     # Core compression app
+│   ├── huffman.py              # Byte-level Huffman encoder, decoder & .huff binary I/O
+│   ├── huffman_image.py        # Per-channel RGB lossless image compression & PSNR
+│   ├── dct_compress.py         # Manual 8×8 block 2D DCT & JPEG quantization engine
+│   ├── views.py                # Upload, compression/decompression routing & downloads
+│   ├── urls.py                 # App routes (/, /compress/, /download/...)
+│   └── tests.py                # Automated unit & view tests
+├── static/
+│   ├── css/style.css
+│   └── js/script.js            # Drag-and-drop, Fetch API & dynamic metric rendering
 ├── templates/
-│   └── index.html              # Single-page Bootstrap UI
-│
-├── media/
-│   ├── uploads/                # User-uploaded original files
-│   ├── compressed/             # .huff and lossy output files
-│   └── restored/               # Decompressed/restored files
-│
+│   └── index.html              # Responsive single-page Bootstrap 5 UI
 ├── manage.py
-└── requirements.txt
+├── requirements.txt
+└── .gitignore
 ```
 
 ---
 
-## Algorithm Details
+## Algorithm Architecture
 
-### Lossless — Huffman Coding
+### 1. Lossless Pipeline — Custom Huffman Coding
 
-```
-Read file as raw bytes (0–255)
-        ↓
-Build frequency table  (Counter)
-        ↓
-Build min-heap priority queue
-        ↓
-Build Huffman Tree  (merge lowest-freq nodes)
-        ↓
-Generate binary codes  (traverse tree)
-        ↓
-Encode data → bit string
-        ↓
-Bit-pack into bytes  (8 bits → 1 byte)
-        ↓
-Save .huff  [flag | ext | tree | data]
+```mermaid
+flowchart LR
+    A[Raw Input Bytes] --> B[Frequency Table]
+    B --> C[Min-Heap Priority Queue]
+    C --> D[Huffman Binary Tree]
+    D --> E[Prefix Bit Codes]
+    E --> F[Bit-Pack into Bytes]
+    F --> G{Size < Original?}
+    G -- Yes --> H[Write .huff Flag 0xAB]
+    G -- No / Pre-compressed --> I[Store Raw Flag 0xCD]
 ```
 
-**`.huff` file format:**
-
-```
-[1 byte]  flag — 0xAB = compressed, 0xCD = raw (skip)
-[2 bytes] extension length
-[N bytes] original file extension (e.g. "txt")
-[4 bytes] serialized tree length
-[M bytes] compact binary tree  (leaf: 0x01 + byte, inner: 0x00 + left + right)
-[4 bytes] encoded data length
-[K bytes] bit-packed encoded data
+**Custom `.huff` Binary Layout:**
+```text
++--------+----------+-------------+----------+--------------+----------+------------------+
+| 1 Byte | 2 Bytes  |   N Bytes   | 4 Bytes  |   M Bytes    | 4 Bytes  |     K Bytes      |
+|  Flag  | Ext Len  |  Extension  | Tree Len | Binary Tree  | Data Len | Bit-Packed Data  |
++--------+----------+-------------+----------+--------------+----------+------------------+
+  Flag: 0xAB = Huffman Compressed | 0xCD = Raw Fallback (bypassed)
+  Tree: 0x01 + byte (Leaf)        | 0x00 + left + right (Internal Node)
 ```
 
-### Lossy — DCT-Based Image Compression
+---
 
-```
-Load image → split into R, G, B channels
-        ↓
-For each channel → divide into 8×8 blocks
-        ↓
-Subtract 128  (level shift)
-        ↓
-Apply 2D DCT  (scipy.fftpack — rows then columns)
-        ↓
-Divide by quantization matrix → round  ← DATA LOSS OCCURS HERE
-        ↓
-Multiply by quantization matrix  (dequantize)
-        ↓
-Apply 2D Inverse DCT
-        ↓
-Add 128 → clip to [0, 255]
-        ↓
-Reconstruct image from R, G, B channels → save as .jpg
+### 2. Lossy Image Pipeline — 8×8 Block 2D DCT
+
+```mermaid
+flowchart LR
+    A[RGB Image] --> B[Split R, G, B Channels]
+    B --> C[Pad & Slice into 8×8 Blocks]
+    C --> D[Level Shift -128]
+    D --> E[2D DCT]
+    E --> F[Quantize via Scaled JPEG Matrix]
+    F --> G[Dequantize & 2D IDCT]
+    G --> H[Shift +128 & Clip 0-255]
+    H --> I[Reconstruct RGB & Compute PSNR]
 ```
 
-**Quantization scaling by quality:**
-
+**Quality-Scaled Quantization Formula:**
 ```python
-# quality < 50
-scale = 5000 / quality
-
-# quality >= 50
-scale = 200 - (2 * quality)
-
-q_matrix = floor((JPEG_MATRIX * scale + 50) / 100)
-q_matrix = clip(q_matrix, 1, 255)
+scale = (5000 / quality) if quality < 50 else (200 - 2 * quality)
+q_matrix = np.clip(np.floor((JPEG_QUANTIZATION_MATRIX * scale + 50) / 100), 1, 255)
 ```
 
 ---
 
-## Installation
+## Supported Formats & Endpoints
 
-### Prerequisites
+| Mode | Supported Formats |
+| :--- | :--- |
+| **Lossless (`.huff` output)** | `.txt`, `.csv`, `.json`, `.xml`, `.yaml`, `.md`, `.log`, `.py`, `.js`, `.ts`, `.html`, `.css`, `.c`, `.cpp`, `.java`, `.sql`, `.png`, `.jpg`, `.bmp`, `.webp` *(pre-compressed `.pdf`/`.docx`/`.zip` safely stored via raw flag)* |
+| **Lossy (`.jpg` / `.txt`)** | `.jpg`, `.jpeg`, `.png`, `.bmp`, `.webp`, `.txt` |
+| **Decompression** | `.huff` (auto-detects compressed vs. raw and file vs. image) |
 
-- Python 3.10 or higher
-- pip
+**Application Routes:**
+- `GET /` — Compression web interface
+- `POST /compress/` — Processes file upload (`mode=lossless|lossy`, optional `quality=10..95`) and returns JSON metrics + download URLs
+- `GET /download/<file_type>/<filename>/` — Streams `original`, `compressed`, or `restored` file
 
-### Steps
+---
 
+## Performance Benchmarks
+
+Measured on real test files using the application's built-in timer and PSNR calculator:
+
+### Lossless Compression (Huffman Coding)
+| File Type | Original Size | Compressed Size | Compression Ratio | PSNR | Notes |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| `.txt` | 5,487.19 KB | 3,382.10 KB | **1.62×** | — | Strong byte-skew savings |
+| `.csv` | 58.39 KB | 28.41 KB | **2.06×** | — | High character repetition |
+| `.pdf` | 1,254.21 KB | 1,263.55 KB | 0.99× | — | Pre-compressed internally (handled by smart skip) |
+| `.png` | 4,340.78 KB | 13,916.81 KB | 0.31× | **∞ dB** | Exact bit-for-bit restoration |
+
+### Lossy Image Compression (8×8 DCT)
+| Sample | Format | Original Size | Compressed Size | Compression Ratio | PSNR | Visual Quality |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| Image 1 | `.bmp` | 1,024.00 KB | 24.09 KB | **42.50×** | 32.31 dB | Good (uncompressed source) |
+| Image 2 | `.png` | 219.30 KB | 31.86 KB | **6.88×** | 39.11 dB | High |
+| Image 3 | `.jpg` | 2,271.56 KB | 855.77 KB | **2.65×** | 48.87 dB | Near-original |
+| Image 4 | `.webp` | 198.38 KB | 157.43 KB | **1.26×** | 28.10 dB | Acceptable |
+
+---
+
+## Local Setup
+
+### 1. Clone the repository
 ```bash
-# 1. Clone the repository
 git clone https://github.com/binitthapa/Huffman-Coding.git
 cd Huffman-Coding
+```
 
-# 2. Create and activate virtual environment
+### 2. Create and activate a virtual environment
+```bash
 python -m venv env
 
-# Windows
+# Windows (PowerShell / CMD)
 env\Scripts\activate
 
 # macOS / Linux
 source env/bin/activate
+```
 
-# 3. Install dependencies
+### 3. Install dependencies & initialize database
+```bash
 pip install -r requirements.txt
-
-# 4. Create media folders
-mkdir -p media/uploads media/compressed media/restored
-
-# 5. Run migrations
 python manage.py migrate
+```
+*(Upload/output directories inside `media/` are created automatically at runtime.)*
 
-# 6. Start the development server
+### 4. Start the development server
+```bash
 python manage.py runserver
 ```
+Open **http://127.0.0.1:8000/** in your browser.
 
-Open your browser at: **http://127.0.0.1:8000**
+---
 
-### requirements.txt
+## Testing
 
+Run the automated test suite (`hc_app/tests.py`) covering Huffman bit-packed round-trip integrity, single-byte edge cases, PSNR calculation, and home view rendering:
+
+```bash
+python manage.py test
 ```
-django>=6.0
-numpy
-pillow
-scipy
-```
 
 ---
 
-## Usage
+## Future Improvements
 
-### Compress a file (Lossless)
-
-1. Select **Lossless** mode
-2. Drag and drop or browse for any supported file
-3. Click **Compress File**
-4. View metrics — original size, compressed size, reduction %, PSNR, execution time
-5. Download the **Original**, **Compressed (.huff)**, or **Restored** file
-
-### Compress an image (Lossy DCT)
-
-1. Select **Lossy** mode
-2. Upload a `.jpg`, `.png`, `.bmp`, or `.webp` image
-3. Adjust the **Quality slider** (10 = high compression, 95 = high quality)
-4. Click **Compress (Lossy)**
-5. View side-by-side image comparison with PSNR value
-6. Download the compressed `.jpg`
-
-### Decompress a `.huff` file
-
-1. Upload a previously generated `.huff` file
-2. The tool automatically detects it is a compressed file
-3. Click **Decompress File**
-4. Download the fully restored original file
-
----
-
-## Supported Formats
-
-### Lossless Compression (Huffman)
-
-| Category | Extensions |
-|---|---|
-| **Text / Data** | `.txt`, `.csv`, `.json`, `.xml`, `.yaml`, `.yml`, `.log`, `.md` |
-| **Source Code** | `.py`, `.js`, `.ts`, `.css`, `.html`, `.htm`, `.java`, `.c`, `.cpp`, `.h`, `.sql`, `.sh` |
-| **Images (lossless)** | `.bmp`, `.png`, `.jpg`, `.jpeg`, `.webp` |
-| **Already compressed*** | `.pdf`, `.docx`, `.doc`, `.xlsx`, `.zip`, `.rar`, `.7z`, `.mp3`, `.mp4` |
-| **Decompress** | `.huff` |
-
-> *Already-compressed formats are stored raw inside the `.huff` wrapper to prevent size inflation.
-
-### Lossy Compression (DCT)
-
-| Extensions |
-|---|
-| `.jpg`, `.jpeg`, `.png`, `.bmp`, `.webp` |
-
----
-
-## Performance Results
-
-### Lossless Compression
-
-| File Type | Original Size | Compressed Size | Ratio | PSNR |
-|---|---|---|---|---|
-| TXT | 5487.19 KB | 3382.10 KB | 1.6224 | — |
-| CSV | 58.39 KB | 28.41 KB | 2.0550 | — |
-| PDF | 1254.21 KB | 1263.55 KB | 0.9926 | — |
-| PNG | 4340.78 KB | 13916.81 KB | 0.3119 | ∞ dB |
-
-> TXT and CSV compress well due to skewed character distributions.  
-> PDF and PNG are already compressed — Huffman adds overhead, stored raw by smart skip.
-
-### Lossy Compression (DCT)
-
-| Image | Format | Original | Compressed | Ratio | PSNR |
-|---|---|---|---|---|---|
-| Image 1 | JPG | 2271.56 KB | 855.77 KB | 2.6544 | 48.87 dB |
-| Image 2 | WEBP | 198.38 KB | 157.43 KB | 1.2601 | 28.10 dB |
-| Image 3 | BMP | 1024.00 KB | 24.09 KB | 42.5012 | 32.31 dB |
-| Image 4 | PNG | 219.30 KB | 31.86 KB | 6.8828 | 39.11 dB |
-
-> BMP achieves the highest ratio (42.5×) because it is completely uncompressed to begin with.  
-> PSNR above 28 dB indicates acceptable to high visual quality in all cases.
-
-### Lossless vs Lossy — Key Comparison
-
-| Metric | Huffman (Lossless) | DCT (Lossy) |
-|---|---|---|
-| Compression Ratio | 0.31 – 2.06 | 1.26 – 42.50 |
-| PSNR | ∞ dB | 28 – 49 dB |
-| Reversible |  100% exact |  Irreversible |
-| Best for | Text, source code, archival | Photographic images |
-| Supports all file types |  Yes |  Images only |
-
----
-
-## Future Scope
-
-- Implement **LZ77 + Huffman (DEFLATE)** for better compression on binary and already-compressed formats
-- Add **YCbCr color space conversion** for true JPEG-standard DCT compression
-- Introduce **video compression** using inter-frame motion estimation
-- Add **user authentication** with personal compression history and file management
-- Support **batch compression** of multiple files simultaneously
-- Deploy as a **public cloud service** (AWS / Heroku / Railway)
+- Combine **LZ77 + Huffman (DEFLATE)** for higher compression ratios on binary files
+- Add **RGB $\rightarrow$ YCbCr** color-space conversion and chroma subsampling for standard JPEG parity
+- Add **batch multi-file compression** and ZIP bundle downloads
 
 ---
 
 ## Author
 
 **Binit Thapa**  
-BScCSIT — 7th Semester
-Tribhuvan University, Nepal  
-GitHub: [@binitthapa](https://github.com/binitthapa)
+*BSc.CSIT Undergraduate (Tribhuvan University) | Python & Django Backend Developer*
 
----
-
-## License
-
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
-
----
-
-> Built for educational purposes as a Final Year Project demonstrating core data compression algorithms.
+- **GitHub:** [@binitthapa](https://github.com/binitthapa)
+- **LinkedIn:** [linkedin.com/in/binit-thapa](https://www.linkedin.com/in/binit-thapa/)
+- **Email:** binitthapa01@gmail.com
