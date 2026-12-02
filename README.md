@@ -1,5 +1,5 @@
 <div align="center">
-
+#
 # Multi-Format File & Image Compression Tool
 
 **Full-Stack Lossless (Custom Huffman Coding) & Lossy (8×8 DCT) Compression Engine**
