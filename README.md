@@ -48,7 +48,11 @@ Users can upload text files, source code, documents, or images through a respons
 - **Automated Verification:** Includes `Django TestCase` unit tests verifying lossless bit-packed round-trips, single-symbol edge cases, PSNR math, and HTTP endpoint health.
 
 ---
+## Screenshots
 
+| Upload & Mode Selection | Metrics & Side-by-Side Comparison |
+| :---: | :---: |
+| ![Upload UI](screenshots/home-ui.png) | ![Compression Results](screenshots/result.png) | ![Compression Results](screenshots/result2.png) |
 ## Tech Stack
 
 | Layer | Technologies |
